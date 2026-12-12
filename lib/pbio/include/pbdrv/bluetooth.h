@@ -123,6 +123,13 @@ pbio_error_t pbdrv_bluetooth_controller_reset(pbio_os_state_t *state, pbio_os_ti
 pbio_error_t pbdrv_bluetooth_controller_initialize(pbio_os_state_t *state, pbio_os_timer_t *timer);
 pbio_error_t pbdrv_bluetooth_disconnect_all(pbio_os_state_t *state);
 
+/**
+ * Sets broadcast and observe radio timing (BTstack hubs only), in units of
+ * 0.625 ms. Takes effect the next time broadcasting or observing starts.
+ */
+void pbdrv_bluetooth_set_radio_timing(uint16_t adv_interval, uint16_t scan_interval, uint16_t scan_window);
+void pbdrv_bluetooth_get_radio_timing(uint16_t *adv_interval, uint16_t *scan_interval, uint16_t *scan_window);
+
 pbio_error_t pbdrv_bluetooth_start_broadcasting_func(pbio_os_state_t *state, void *context);
 pbio_error_t pbdrv_bluetooth_start_advertising_func(pbio_os_state_t *state, void *context);
 pbio_error_t pbdrv_bluetooth_stop_advertising_func(pbio_os_state_t *state, void *context);

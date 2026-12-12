@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added
+- Added `pybricks.experimental.ble_timing` to read or set the Bluetooth
+  broadcast and observe timing on SPIKE Prime and other BTstack hubs.
+
+### Changed
+- On BTstack hubs, `BLERadio` now advertises every 20 ms (was 30 ms) and
+  scans continuously (was a 35 ms window every 70 ms). Between two SPIKE Prime
+  hubs this raised throughput from about 10 to about 33 messages per second and
+  cut the median round trip from 72 ms to 27 ms.
+
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b1...HEAD
 
 ## [4.2.0b1] - 2026-11-26

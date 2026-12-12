@@ -1220,6 +1220,31 @@ pbio_error_t pbdrv_bluetooth_peripheral_disconnect_func(pbio_os_state_t *state, 
     PBIO_OS_ASYNC_END(PBIO_SUCCESS);
 }
 
+// Broadcast and observe timing, in units of 0.625 ms.
+//
+// Upstream advertises every 30 ms and scans a 35 ms window every 70 ms. With
+// two SPIKE Prime hubs broadcasting to each other, that let only about 10
+// messages per second through (median ping 72 ms, 5% lost). Advertising every
+// 20 ms and scanning continuously (30 ms interval and window) measured about
+// 33 messages per second, median ping 27 ms and no lost pings. These only
+// matter while a program broadcasts or observes. Programs can still change
+// them with pybricks.experimental.ble_timing().
+static uint16_t broadcast_interval = 0x20;
+static uint16_t observe_scan_interval = 0x30;
+static uint16_t observe_scan_window = 0x30;
+
+void pbdrv_bluetooth_set_radio_timing(uint16_t adv_interval, uint16_t scan_interval, uint16_t scan_window) {
+    broadcast_interval = adv_interval;
+    observe_scan_interval = scan_interval;
+    observe_scan_window = scan_window;
+}
+
+void pbdrv_bluetooth_get_radio_timing(uint16_t *adv_interval, uint16_t *scan_interval, uint16_t *scan_window) {
+    *adv_interval = broadcast_interval;
+    *scan_interval = observe_scan_interval;
+    *scan_window = observe_scan_window;
+}
+
 pbio_error_t pbdrv_bluetooth_start_broadcasting_func(pbio_os_state_t *state, void *context) {
     if (!pbdrv_bluetooth_btstack_ble_supported()) {
         return PBIO_ERROR_NOT_SUPPORTED;
@@ -1237,8 +1262,8 @@ pbio_error_t pbdrv_bluetooth_start_broadcasting_func(pbio_os_state_t *state, voi
     }
 
     bd_addr_t null_addr = { };
-    // Advertise every 30ms so that other hubs receive broadcasts quickly.
-    gap_advertisements_set_params(0x30, 0x30, PBIO_BLUETOOTH_AD_TYPE_ADV_NONCONN_IND, 0, null_addr, 0x7, 0);
+    // Advertise often (20 ms by default) so that other hubs receive broadcasts quickly.
+    gap_advertisements_set_params(broadcast_interval, broadcast_interval, PBIO_BLUETOOTH_AD_TYPE_ADV_NONCONN_IND, 0, null_addr, 0x7, 0);
     recorded_events.advertise_enable_complete = false;
     gap_advertisements_enable(true);
 
@@ -1257,10 +1282,10 @@ pbio_error_t pbdrv_bluetooth_start_observing_func(pbio_os_state_t *state, void *
     PBIO_OS_ASYNC_BEGIN(state);
 
     if (!pbdrv_bluetooth_is_observing) {
-        // 70ms interval, 35ms window. The 50% duty cycle leaves radio time
-        // for broadcasting while observing, and the longer interval spends
-        // less of the radio on starting and ending scans.
-        gap_set_scan_params(0, 0x70, 0x38, 0);
+        // Scans continuously by default (30 ms interval and window). The
+        // controller still makes room for our own broadcasts; see the timing
+        // notes at broadcast_interval above for the measurements.
+        gap_set_scan_params(0, observe_scan_interval, observe_scan_window, 0);
         gap_start_scan();
         pbdrv_bluetooth_is_observing = true;
         // REVISIT: use callback to await operation

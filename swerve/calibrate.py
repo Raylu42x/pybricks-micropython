@@ -17,6 +17,7 @@ import swerve_config as cfg
 from swerve_module import DEG_PER_MM, Module
 
 hub = PrimeHub()
+print("hub up side:", hub.imu.up())
 name = hub.system.info()["name"]
 modules = [Module(n) for n in cfg.MODULES[name]]
 clock = StopWatch()
@@ -41,6 +42,8 @@ wait(3000)
 
 step(1, Color.BLUE, "wheels point LEFT")
 steer_all(90)
+for m in modules:
+    print("  {} steer: module at {:.0f} deg (target 90)".format(m.name, m.angle()))
 wait(2500)
 steer_all(0)
 wait(1000)
@@ -48,7 +51,11 @@ wait(1000)
 step(2, Color.YELLOW, "wheels roll FORWARD")
 for m in modules:
     m.drive.run(m.drive_sign * 100 * DEG_PER_MM)
-wait(3000)
+wait(1500)
+for m in modules:
+    print("  {} drive: motor at {:.0f} deg/s (target {:.0f}), load {:.0f}".format(
+        m.name, m.drive.speed(), m.drive_sign * 100 * DEG_PER_MM, m.drive.load()))
+wait(1500)
 for m in modules:
     m.drive.stop()
 wait(1000)

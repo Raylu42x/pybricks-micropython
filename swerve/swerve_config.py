@@ -50,11 +50,13 @@ COUPLING = {"FL": -1, "BL": -1, "FR": -1, "BR": -1}
 
 # --- Driving ----------------------------------------------------------------
 
-MAX_WHEEL_SPEED = 600  # mm/s. Large motor no-load is about 720 mm/s here.
-MAX_ROTATION = 180  # deg/s robot spin at full stick
+MAX_WHEEL_SPEED = 700  # mm/s, about the Large motor max (720 no-load). Speed sync
+# slows the robot if a wheel can't keep up under load.
+MAX_ROTATION = 390  # deg/s robot spin at full stick (max for 700 mm/s wheels)
 MAX_ACCEL = 1500  # mm/s^2, how fast the chassis speed may change
 MAX_ROT_ACCEL = 720  # deg/s^2
-MAX_STEER_RATE = 300  # module deg/s. The doc saw gear slipping when fast.
+MAX_STEER_RATE = 350  # module deg/s, about the Medium motor's max (370 no-load).
+# The user found steering speed does not affect slipping, so it runs flat out.
 STEER_HOLD_ERROR = 45  # deg. Wheels don't drive while steering is off more.
 MIN_MODULE_SPEED = 8  # mm/s. Below this a module keeps its angle.
 SLOW_MODE = 0.35  # speed factor while LB is held
@@ -78,6 +80,19 @@ SPEED_SYNC = True
 SPEED_SYNC_MIN_CMD = 150  # mm/s. Only judge wheels commanded at least this.
 SPEED_SYNC_FLOOR = 0.5  # never slow below this factor
 
+# Slip warning: the steering motor's angle sensor sits before the gear that
+# slips, so a slip itself can't be seen. What can be seen is the steering
+# motor stuck far from its target (gear jammed or pushed out of mesh), which
+# is when slips happen. Then the module is flagged until it is re-aligned.
+SLIP_ERROR_DEG = 20  # module degrees behind target
+SLIP_TIME_MS = 500  # for this long
+SLIP_MIN_RATE = 30  # module deg/s. Slower than this counts as not moving.
+# Without this check, fast direction changes gave false warnings in pairs
+# (both modules on one hub) because the motor lags while catching up.
+
+# Re-align: hold View, the steering goes limp, point every wheel forward by
+# hand, release View: that becomes the new zero.
+
 # Tilt stop: if the robot leans more than this (a wheel came off, it's being
 # picked up, or it's tipping), all wheels stop. Driving resumes once it's level
 # again for TILT_RESUME_MS and the sticks are released, so it can't lurch.
@@ -86,9 +101,41 @@ TILT_STOP_DEG = 10
 TILT_RESUME_DEG = 5
 TILT_RESUME_MS = 500
 
+# Broken wheel: a wheel that comes off makes the robot lean toward that
+# corner (pitch and roll both). After TILT_CORNER_MS of that, the robot drives
+# on the other three wheels at BROKEN_WHEEL_SPEED. A lean of only pitch or only
+# roll (a whole edge down, being picked up) keeps all wheels stopped.
+BROKEN_WHEEL_MODE = True
+TILT_CORNER_MS = 400  # the same corner must stay low this long
+TILT_CORNER_MIN_DEG = 6  # less lean than this is never a missing wheel
+TILT_CORNER_RATIO = 0.4  # smaller lean axis must be at least this much of the larger
+BROKEN_WHEEL_MAX_DEG = 30  # leaning more than this = tipping over, stop all
+BROKEN_WHEEL_SPEED = 0.5
+# Which way the hub's tilt reads for each corner, measured with check_wiring.py
+# (tip the front-left corner down). +1 or -1; 0 = not measured, then a broken
+# wheel just stops all wheels.
+# Measured 2026-12-11: front/back from check_wiring.py; left/right flipped
+# after check_corners.py showed left and right swapped.
+TILT_FRONT_DOWN_SIGN = -1  # sign of pitch when the front is lower
+TILT_LEFT_DOWN_SIGN = 1  # sign of roll when the left side is lower
+
+# Turning over: wait this long with the robot still before the new mode starts.
+MODE_SETTLE_MS = 800
+
+# Upside-down mode: flip the robot over (it switches by itself) and the
+# wheels become a table that moves whatever sits on them. The sticks move the
+# object (as seen from above, from where you stand) instead of the robot.
+CONVEYOR_SPEED = 300  # mm/s at full stick; faster flings things off
+CONVEYOR_ROTATION = 180  # deg/s at full stick
+# Which way the robot was flipped: "x" = rolled over sideways (front still
+# points away from you), "y" = flipped end over end. If the object moves
+# backward when you push the stick forward, switch this.
+CONVEYOR_FLIP_AXIS = "x"
+
 # --- Link between hubs -------------------------------------------------------
 
 COMMAND_CHANNEL = 1  # left hub -> right hub
 STATUS_CHANNEL = 2  # right hub -> left hub
 LINK_TIMEOUT_MS = 250  # right hub stops its wheels if commands stop
 LOOP_MS = 10
+DEBUG_MODULES = False  # print each module's target, angle, speed every second

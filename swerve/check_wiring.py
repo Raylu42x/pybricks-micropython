@@ -67,3 +67,30 @@ if name == "swerve-left":
         print("robot moved but heading did not change: hub orientation needs setting (hub mounted on its side?)")
     else:
         print("no rotation seen: was the robot turned?")
+
+    # Corner test: which way do pitch and roll read when the front-left corner
+    # is low? Fills TILT_FRONT_DOWN_SIGN and TILT_LEFT_DOWN_SIGN.
+    wait(1000)
+    print("Now tip the robot so the FRONT-LEFT corner is lowest (lift the back-right")
+    print("corner about 10 cm) and hold it there. 15 s.")
+    hub.display.char("C")
+    watch.reset()
+    best = (0, 0, 0)
+    while watch.time() < 15000:
+        wait(100)
+        pitch, roll = hub.imu.tilt()
+        lean = max(abs(pitch), abs(roll))
+        if lean > best[0]:
+            best = (lean, pitch, roll)
+        if watch.time() % 1000 < 100:
+            print("  pitch {:5.1f}  roll {:5.1f}".format(pitch, roll))
+    hub.display.off()
+    lean, pitch, roll = best
+    print("most lean {:.0f}: pitch {:.1f}, roll {:.1f}".format(lean, pitch, roll))
+    if lean < 8:
+        print("barely tilted: was the corner lifted?")
+    elif min(abs(pitch), abs(roll)) < 0.4 * lean:
+        print("only one axis tilted: that was an edge, not a corner. Try again.")
+    else:
+        print("put in swerve_config.py: TILT_FRONT_DOWN_SIGN = {}  TILT_LEFT_DOWN_SIGN = {}".format(
+            1 if pitch > 0 else -1, 1 if roll > 0 else -1))

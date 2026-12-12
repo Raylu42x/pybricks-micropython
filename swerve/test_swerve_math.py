@@ -15,6 +15,7 @@ from swerve_math import (  # noqa: E402
     module_states,
     optimize,
     slew,
+    tilt_corner,
     wrap180,
 )
 
@@ -123,6 +124,20 @@ check("expo full", expo(100, 2), 1)
 check("expo half", expo(50, 2), 0.25)
 check("expo neg", expo(-50, 2), -0.25)
 check("expo clamp", expo(130, 2), 1)
+
+# Tilt corner.
+for got, want in (
+    (tilt_corner(10, 10, 1, 1, 0.4), "FL"),
+    (tilt_corner(10, -10, 1, 1, 0.4), "FR"),
+    (tilt_corner(-10, 10, 1, 1, 0.4), "BL"),
+    (tilt_corner(-12, -8, 1, 1, 0.4), "BR"),
+    (tilt_corner(10, 10, -1, 1, 0.4), "BL"),
+    (tilt_corner(15, 2, 1, 1, 0.4), None),  # front edge down, not a corner
+    (tilt_corner(10, 10, 0, 1, 0.4), None),  # not measured
+):
+    if got != want:
+        failures += 1
+        print("FAIL tilt_corner got", got, "want", want)
 
 # Config sanity.
 check("steer ratio", cfg.STEER_RATIO, 3)

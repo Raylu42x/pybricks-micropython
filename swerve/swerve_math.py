@@ -111,3 +111,18 @@ def cosine_scale(speed, error, hold_error):
     if abs(error) >= hold_error:
         return 0
     return speed * cos(radians(error))
+
+
+def tilt_corner(pitch, roll, front_down_sign, left_down_sign, ratio):
+    """Returns the low corner ("FL", "FR", "BL", "BR") for a diagonal lean.
+
+    Returns None if the signs aren't measured (0) or if only one axis leans
+    (a whole edge is down: picked up or tipping, not a lost wheel).
+    """
+    if not front_down_sign or not left_down_sign:
+        return None
+    f = front_down_sign * pitch
+    l = left_down_sign * roll
+    if min(abs(f), abs(l)) < ratio * max(abs(f), abs(l)):
+        return None
+    return ("F" if f > 0 else "B") + ("L" if l > 0 else "R")

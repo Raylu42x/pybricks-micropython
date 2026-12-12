@@ -33,6 +33,8 @@ class Module:
         self.target = 0.0  # continuous module angle target, degrees
         self.speed_cmd = 0.0  # last wheel speed command, mm/s
         self.speed_ratio = 1.0  # measured / commanded, for speed sync
+        self.stuck_ms = 0  # how long steering has been far behind its target
+        self.slipped = False  # latched until realign()
 
     # Module angle in degrees, counterclockwise positive.
     def angle(self):
@@ -61,6 +63,20 @@ class Module:
         self.drive.run(self.drive_sign * speed * DEG_PER_MM + self.coupling * module_rate_raw)
 
         self._update_speed_ratio(module_rate_raw)
+        self._check_slip(dt_ms)
+
+    def _check_slip(self, dt_ms):
+        # Stuck = far behind AND barely moving. A motor that is still catching
+        # up after a fast direction change is moving quickly, so it's not stuck.
+        moving = abs(self.steer.speed()) / cfg.STEER_RATIO > cfg.SLIP_MIN_RATE
+        if abs(self.target - self.angle()) > cfg.SLIP_ERROR_DEG and not moving:
+            self.stuck_ms += dt_ms
+        else:
+            self.stuck_ms = 0
+        if self.stuck_ms >= cfg.SLIP_TIME_MS and not self.slipped:
+            self.slipped = True
+            return True
+        return False
 
     def _update_speed_ratio(self, module_rate_raw):
         if abs(self.speed_cmd) < cfg.SPEED_SYNC_MIN_CMD:
@@ -75,7 +91,22 @@ class Module:
     def stop(self):
         """Lets the wheel roll freely and holds the steering where it is."""
         self.speed_cmd = 0
+        self.speed_ratio = 1.0  # don't let a stopped wheel slow the others
         self.drive.stop()
+        self.steer.hold()
+
+    def limp(self):
+        """Lets steering and wheel turn freely, for aligning by hand."""
+        self.speed_cmd = 0
+        self.steer.stop()
+        self.drive.stop()
+
+    def realign(self):
+        """Makes the current steering position the new zero (wheel forward)."""
+        self.steer.reset_angle(0)
+        self.target = 0.0
+        self.stuck_ms = 0
+        self.slipped = False
         self.steer.hold()
 
     def home(self):
